@@ -1,0 +1,1055 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PhishGuard AI | Message Analyzer</title>
+<meta name="theme-color" content="#0b7a75">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="PhishGuard">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="description" content="Analyze suspicious SMS, email, and chat messages with PhishGuard AI.">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="apple-touch-icon" href="/icons/icon-192.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f4f1eb;
+    --bg-soft: #fffaf4;
+    --surface: rgba(255, 252, 247, 0.88);
+    --surface-strong: rgba(255, 255, 255, 0.94);
+    --border: rgba(61, 45, 33, 0.12);
+    --text: #1f1a17;
+    --muted: #6f655d;
+    --accent: #0b7a75;
+    --accent-strong: #095f5b;
+    --danger: #c6493c;
+    --danger-soft: rgba(198, 73, 60, 0.12);
+    --warn: #d28a17;
+    --warn-soft: rgba(210, 138, 23, 0.14);
+    --safe: #237a4b;
+    --safe-soft: rgba(35, 122, 75, 0.12);
+    --shadow: 0 24px 60px rgba(54, 38, 24, 0.1);
+    --mono: 'IBM Plex Mono', monospace;
+    --sans: 'Outfit', sans-serif;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    min-height: 100vh;
+    font-family: var(--sans);
+    color: var(--text);
+    background:
+      radial-gradient(circle at top left, rgba(11, 122, 117, 0.14), transparent 30%),
+      radial-gradient(circle at top right, rgba(210, 138, 23, 0.12), transparent 28%),
+      linear-gradient(180deg, var(--bg-soft) 0%, var(--bg) 100%);
+  }
+
+  body::before,
+  body::after {
+    content: '';
+    position: fixed;
+    border-radius: 999px;
+    pointer-events: none;
+    filter: blur(10px);
+    z-index: 0;
+  }
+
+  body::before {
+    width: 280px;
+    height: 280px;
+    top: 80px;
+    left: -60px;
+    background: rgba(11, 122, 117, 0.08);
+  }
+
+  body::after {
+    width: 360px;
+    height: 360px;
+    right: -80px;
+    bottom: 40px;
+    background: rgba(210, 138, 23, 0.08);
+  }
+
+  .page-shell {
+    position: relative;
+    z-index: 1;
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 48px 20px 32px;
+  }
+
+  .hero {
+    text-align: center;
+    margin-bottom: 28px;
+    animation: rise 0.7s ease;
+  }
+
+  .hero-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: rgba(255, 255, 255, 0.65);
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--accent);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 18px;
+    backdrop-filter: blur(14px);
+  }
+
+  .hero-badge::before {
+    content: '';
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--safe);
+    box-shadow: 0 0 0 6px rgba(35, 122, 75, 0.12);
+  }
+
+  .app-title {
+    font-size: clamp(38px, 7vw, 68px);
+    line-height: 0.95;
+    letter-spacing: -0.05em;
+    font-weight: 700;
+    margin-bottom: 14px;
+  }
+
+  .app-title span {
+    color: var(--accent);
+  }
+
+  .hero-copy {
+    max-width: 640px;
+    margin: 0 auto;
+    font-size: 17px;
+    line-height: 1.65;
+    color: var(--muted);
+  }
+
+  .hero-actions {
+    margin-top: 22px;
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .install-btn,
+  .app-state {
+    border-radius: 999px;
+    padding: 11px 16px;
+    border: 1px solid var(--border);
+    background: rgba(255, 255, 255, 0.72);
+    box-shadow: 0 12px 28px rgba(54, 38, 24, 0.08);
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .install-btn {
+    color: #f4fffe;
+    background: linear-gradient(135deg, var(--accent) 0%, var(--accent-strong) 100%);
+    border-color: transparent;
+    cursor: pointer;
+  }
+
+  .install-btn[hidden] {
+    display: none;
+  }
+
+  .app-state {
+    color: var(--muted);
+  }
+
+  .workspace {
+    display: grid;
+    gap: 20px;
+    animation: rise 0.8s ease 0.08s both;
+  }
+
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 28px;
+    box-shadow: var(--shadow);
+    backdrop-filter: blur(20px);
+    overflow: hidden;
+  }
+
+  .panel-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 20px 22px 14px;
+  }
+
+  .panel-kicker {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .panel-status {
+    padding: 7px 12px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.8);
+    border: 1px solid var(--border);
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .panel-body {
+    padding: 0 22px 22px;
+  }
+
+  .stack {
+    display: grid;
+    gap: 14px;
+  }
+
+  .field-label {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  textarea {
+    width: 100%;
+    min-height: 220px;
+    resize: vertical;
+    border: 1px solid transparent;
+    border-radius: 22px;
+    padding: 20px;
+    background: var(--surface-strong);
+    color: var(--text);
+    font: inherit;
+    font-size: 15px;
+    line-height: 1.7;
+    box-shadow: inset 0 0 0 1px rgba(61, 45, 33, 0.06);
+    outline: none;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+  }
+
+  textarea:focus {
+    border-color: rgba(11, 122, 117, 0.35);
+    box-shadow: inset 0 0 0 1px rgba(11, 122, 117, 0.16), 0 0 0 4px rgba(11, 122, 117, 0.08);
+    transform: translateY(-1px);
+  }
+
+  textarea::placeholder {
+    color: #8c8177;
+  }
+
+  .meta-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .char-count {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  .demo-label,
+  .sms-display-label,
+  .risky-title,
+  .explanation-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+
+  .demo-pills,
+  .risky-words {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .demo-pill {
+    border: 1px solid var(--border);
+    background: rgba(255, 255, 255, 0.72);
+    color: var(--text);
+    border-radius: 999px;
+    padding: 10px 14px;
+    font-family: var(--mono);
+    font-size: 11px;
+    cursor: pointer;
+    transition: transform 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+  }
+
+  .demo-pill:hover {
+    transform: translateY(-1px);
+    border-color: rgba(11, 122, 117, 0.35);
+    background: rgba(255, 255, 255, 0.92);
+  }
+
+  .btn-analyze {
+    width: 100%;
+    border: none;
+    border-radius: 18px;
+    padding: 16px 18px;
+    background: linear-gradient(135deg, var(--accent) 0%, var(--accent-strong) 100%);
+    color: #f4fffe;
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    cursor: pointer;
+    transition: transform 0.18s ease, box-shadow 0.18s ease, opacity 0.18s ease;
+    box-shadow: 0 16px 30px rgba(11, 122, 117, 0.24);
+  }
+
+  .btn-analyze:hover {
+    transform: translateY(-1px);
+  }
+
+  .btn-analyze:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  .spinner {
+    display: none;
+    width: 16px;
+    height: 16px;
+    margin: 0 auto;
+    border-radius: 50%;
+    border: 2px solid rgba(255, 255, 255, 0.35);
+    border-top-color: #ffffff;
+    animation: spin 0.8s linear infinite;
+  }
+
+  .scanning-text {
+    display: none;
+    text-align: center;
+    color: var(--accent);
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    animation: fadePulse 1s ease-in-out infinite;
+  }
+
+  .error-msg {
+    display: none;
+    border-radius: 16px;
+    padding: 12px 14px;
+    background: var(--danger-soft);
+    border: 1px solid rgba(198, 73, 60, 0.16);
+    color: var(--danger);
+    font-size: 14px;
+  }
+
+  .result-empty {
+    min-height: 260px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 14px;
+    text-align: center;
+    color: var(--muted);
+    background: rgba(255, 255, 255, 0.46);
+    border-radius: 24px;
+    border: 1px dashed rgba(61, 45, 33, 0.12);
+    padding: 28px;
+  }
+
+  .empty-icon {
+    width: 68px;
+    height: 68px;
+    border-radius: 20px;
+    display: grid;
+    place-items: center;
+    background: rgba(11, 122, 117, 0.08);
+    color: var(--accent);
+    font-size: 28px;
+  }
+
+  .result-content {
+    display: none;
+  }
+
+  .verdict {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 18px;
+    border-radius: 22px;
+    margin-bottom: 18px;
+    border: 1px solid transparent;
+  }
+
+  .verdict.phishing {
+    background: var(--danger-soft);
+    border-color: rgba(198, 73, 60, 0.16);
+  }
+
+  .verdict.suspicious {
+    background: var(--warn-soft);
+    border-color: rgba(210, 138, 23, 0.2);
+  }
+
+  .verdict.safe {
+    background: var(--safe-soft);
+    border-color: rgba(35, 122, 75, 0.16);
+  }
+
+  .verdict-icon {
+    width: 54px;
+    height: 54px;
+    border-radius: 18px;
+    display: grid;
+    place-items: center;
+    background: rgba(255, 255, 255, 0.72);
+    font-size: 24px;
+    flex-shrink: 0;
+  }
+
+  .verdict-label {
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: -0.04em;
+  }
+
+  .verdict-sub {
+    margin-top: 4px;
+    color: var(--muted);
+    font-size: 14px;
+  }
+
+  .verdict.phishing .verdict-label,
+  .score-num.phishing {
+    color: var(--danger);
+  }
+
+  .verdict.suspicious .verdict-label,
+  .score-num.suspicious {
+    color: var(--warn);
+  }
+
+  .verdict.safe .verdict-label,
+  .score-num.safe {
+    color: var(--safe);
+  }
+
+  .score-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+
+  .score-label {
+    min-width: 68px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  .score-track {
+    flex: 1;
+    height: 10px;
+    border-radius: 999px;
+    background: rgba(61, 45, 33, 0.08);
+    overflow: hidden;
+  }
+
+  .score-fill {
+    width: 0;
+    height: 100%;
+    border-radius: inherit;
+    transition: width 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .score-fill.phishing {
+    background: linear-gradient(90deg, #d55b4d, #c6493c);
+  }
+
+  .score-fill.suspicious {
+    background: linear-gradient(90deg, #e5a73f, #d28a17);
+  }
+
+  .score-fill.safe {
+    background: linear-gradient(90deg, #3b9c63, #237a4b);
+  }
+
+  .score-num {
+    min-width: 54px;
+    text-align: right;
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .sms-display,
+  .action-box {
+    background: rgba(255, 255, 255, 0.72);
+    border: 1px solid rgba(61, 45, 33, 0.1);
+    border-radius: 20px;
+    padding: 16px;
+  }
+
+  .sms-display,
+  .explanation,
+  .action-box {
+    font-size: 14px;
+    line-height: 1.7;
+  }
+
+  .sms-display {
+    word-break: break-word;
+  }
+
+  .sms-display .highlight {
+    background: rgba(198, 73, 60, 0.16);
+    color: var(--danger);
+    padding: 1px 5px;
+    border-radius: 999px;
+  }
+
+  .risky-word {
+    padding: 8px 12px;
+    border-radius: 999px;
+    background: rgba(198, 73, 60, 0.08);
+    border: 1px solid rgba(198, 73, 60, 0.16);
+    color: var(--danger);
+    font-family: var(--mono);
+    font-size: 11px;
+  }
+
+  .explanation {
+    background: rgba(255, 255, 255, 0.72);
+    border: 1px solid rgba(61, 45, 33, 0.1);
+    border-radius: 20px;
+    padding: 16px;
+    color: var(--text);
+    margin-bottom: 16px;
+  }
+
+  .action-box {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .action-box.phishing {
+    background: var(--danger-soft);
+    color: #8c2d25;
+  }
+
+  .action-box.suspicious {
+    background: var(--warn-soft);
+    color: #84590f;
+  }
+
+  .action-box.safe {
+    background: var(--safe-soft);
+    color: #1a5b38;
+  }
+
+  .action-icon {
+    font-size: 18px;
+    line-height: 1.3;
+  }
+
+  .tips-bar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 4px;
+    padding: 16px 18px;
+    border-radius: 22px;
+    border: 1px solid var(--border);
+    background: rgba(255, 255, 255, 0.64);
+    box-shadow: var(--shadow);
+    backdrop-filter: blur(18px);
+  }
+
+  .tips-prefix {
+    flex-shrink: 0;
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+
+  .tips-text {
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.6;
+    animation: tipFade 0.4s ease;
+  }
+
+  footer {
+    text-align: center;
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 20px 0 6px;
+  }
+
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+
+  @keyframes tipFade {
+    from { opacity: 0; transform: translateY(3px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes fadePulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.45; }
+  }
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(18px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @media (max-width: 720px) {
+    .page-shell {
+      padding-top: 28px;
+    }
+
+    .hero-actions {
+      flex-direction: column;
+      align-items: stretch;
+    }
+
+    .panel {
+      border-radius: 22px;
+    }
+
+    .panel-header,
+    .panel-body {
+      padding-left: 16px;
+      padding-right: 16px;
+    }
+
+    .verdict {
+      align-items: flex-start;
+    }
+
+    .tips-bar {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+  }
+</style>
+</head>
+<body>
+<main class="page-shell">
+  <section class="hero">
+    <div class="hero-badge">Live AI protection</div>
+    <h1 class="app-title">Phish<span>Guard</span> AI</h1>
+    <p class="hero-copy">Paste a message, scan it instantly, and get a clear explanation in a clean workspace that feels like a real app, not a demo dump.</p>
+    <div class="hero-actions">
+      <button class="install-btn" id="install-btn" hidden>Install App</button>
+      <div class="app-state" id="app-state">Web app mode ready</div>
+    </div>
+  </section>
+
+  <section class="workspace">
+    <div class="panel input-panel">
+      <div class="panel-header">
+        <div class="panel-kicker">Input message</div>
+        <div class="panel-status">Ready</div>
+      </div>
+      <div class="panel-body">
+        <div class="stack">
+          <label class="field-label" for="sms-input">Paste the SMS, email, or WhatsApp message</label>
+          <textarea id="sms-input" placeholder="Paste your suspicious SMS, email, or WhatsApp message here...&#10;&#10;Example: Dear customer, your SBI account will be blocked. Verify at http://sbi-verify.xyz" oninput="updateCharCount(this)"></textarea>
+          <div class="meta-row">
+            <div class="char-count"><span id="char-count">0</span> / 5000 characters</div>
+            <div class="panel-kicker">Press Ctrl/Cmd + Enter to analyze</div>
+          </div>
+          <div class="stack">
+            <div class="demo-label">Quick examples</div>
+            <div class="demo-pills">
+              <button class="demo-pill phishing" onclick="loadDemo(0)">Bank phishing</button>
+              <button class="demo-pill phishing" onclick="loadDemo(1)">Lottery scam</button>
+              <button class="demo-pill phishing" onclick="loadDemo(3)">OTP fraud</button>
+              <button class="demo-pill phishing" onclick="loadDemo(4)">Delivery scam</button>
+              <button class="demo-pill safe" onclick="loadDemo(2)">Legit bank SMS</button>
+              <button class="demo-pill safe" onclick="loadDemo(5)">Normal SMS</button>
+            </div>
+          </div>
+          <button class="btn-analyze" id="analyze-btn" onclick="analyzeMessage()">
+            <span id="btn-text">ANALYZE MESSAGE</span>
+            <div class="spinner" id="btn-spinner"></div>
+          </button>
+          <div class="scanning-text" id="scanning-text">Scanning for threats...</div>
+          <div class="error-msg" id="error-msg"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel result-panel">
+      <div class="panel-header">
+        <div class="panel-kicker">Output</div>
+        <div class="panel-status" id="result-status">Awaiting input</div>
+      </div>
+      <div class="panel-body">
+        <div class="result-empty" id="result-empty">
+          <div class="empty-icon">AI</div>
+          <p>Your analysis will appear here.</p>
+          <p>Paste a message above and click Analyze.</p>
+        </div>
+
+        <div class="result-content" id="result-content">
+          <div class="verdict" id="verdict-box">
+            <div class="verdict-icon" id="verdict-icon"></div>
+            <div>
+              <div class="verdict-label" id="verdict-label"></div>
+              <div class="verdict-sub" id="verdict-sub"></div>
+            </div>
+          </div>
+
+          <div class="score-row">
+            <div class="score-label">Risk score</div>
+            <div class="score-track">
+              <div class="score-fill" id="score-fill"></div>
+            </div>
+            <div class="score-num" id="score-num"></div>
+          </div>
+
+          <div class="stack">
+            <div class="sms-display-label">Message highlights</div>
+            <div class="sms-display" id="sms-display"></div>
+          </div>
+
+          <div class="stack" id="risky-section" style="margin-top:16px;">
+            <div class="risky-title">Flagged patterns</div>
+            <div class="risky-words" id="risky-words-box"></div>
+          </div>
+
+          <div class="stack" style="margin-top:16px;">
+            <div class="explanation-label">Plain-English explanation</div>
+            <div class="explanation" id="explanation-box"></div>
+          </div>
+
+          <div class="action-box" id="action-box">
+            <span class="action-icon" id="action-icon"></span>
+            <span id="action-text"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tips-bar">
+      <div class="tips-prefix">Updates</div>
+      <div class="tips-text" id="tips-text">Loading tip...</div>
+    </div>
+  </section>
+
+  <footer>PhishGuard AI | Problem Statement #13</footer>
+</main>
+
+<script>
+let DEMO_CASES = [];
+let deferredInstallPrompt = null;
+
+async function loadDemoCasesFromAPI() {
+  try {
+    const res = await fetch('/demo-cases');
+    if (!res.ok) throw new Error('status ' + res.status);
+    const cases = await res.json();
+    DEMO_CASES = cases.map(c => c.message);
+  } catch (e) {
+    console.warn('Demo cases unavailable:', e.message);
+  }
+}
+loadDemoCasesFromAPI();
+
+async function registerAppShell() {
+  const appState = document.getElementById('app-state');
+  const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
+
+  if (isStandalone) {
+    appState.textContent = 'Running in app mode';
+  }
+
+  if ('serviceWorker' in navigator) {
+    try {
+      await navigator.serviceWorker.register('/sw.js');
+      if (!isStandalone) {
+        appState.textContent = 'Installable web app enabled';
+      }
+    } catch (error) {
+      appState.textContent = 'Running in browser mode';
+      console.warn('Service worker registration failed:', error.message);
+    }
+  } else {
+    appState.textContent = 'Browser does not support app install';
+  }
+}
+registerAppShell();
+
+window.addEventListener('beforeinstallprompt', event => {
+  event.preventDefault();
+  deferredInstallPrompt = event;
+  document.getElementById('install-btn').hidden = false;
+  document.getElementById('app-state').textContent = 'Ready to install';
+});
+
+window.addEventListener('appinstalled', () => {
+  deferredInstallPrompt = null;
+  document.getElementById('install-btn').hidden = true;
+  document.getElementById('app-state').textContent = 'App installed successfully';
+});
+
+const TIPS = [
+  "Real banks NEVER ask for your OTP, PIN, or password over SMS or phone.",
+  "Always verify suspicious URLs by checking the domain. sbi.co.in is real; sbi-verify.xyz is a scam.",
+  "If a message creates urgency like 'within 24 hours', pause before acting.",
+  "No government agency in India will ask for payment or personal info through an SMS link.",
+  "Use the cybercrime.gov.in portal to report phishing and help others stay safe.",
+  "Hover over any link before clicking to see the real destination URL.",
+  "Free prizes, lottery winnings, and cash rewards via SMS are almost always scams.",
+  "Your real bank's SMS will not send you to random third-party websites or suspicious domains.",
+  "Report spam SMS by forwarding to 1909 through TRAI's DND service.",
+  "Enable two-factor authentication on banking and payment apps for extra protection."
+];
+
+function loadDemo(index) {
+  if (!DEMO_CASES.length) {
+    showError('Demo cases are still loading. Try again in a moment.');
+    return;
+  }
+  const textarea = document.getElementById('sms-input');
+  textarea.value = DEMO_CASES[index] || '';
+  updateCharCount(textarea);
+  textarea.focus();
+}
+
+function updateCharCount(el) {
+  document.getElementById('char-count').textContent = el.value.length;
+}
+
+let tipIndex = 0;
+function rotateTip() {
+  const el = document.getElementById('tips-text');
+  el.style.opacity = 0;
+  setTimeout(() => {
+    el.textContent = TIPS[tipIndex % TIPS.length];
+    el.style.opacity = 1;
+    tipIndex++;
+  }, 220);
+}
+rotateTip();
+setInterval(rotateTip, 6000);
+
+function highlightWords(message, riskyWords) {
+  if (!riskyWords || riskyWords.length === 0) return escapeHtml(message);
+  let result = escapeHtml(message);
+  result = result.replace(
+    /(https?:\/\/[^\s]+)/g,
+    '<span class="highlight">$1</span>'
+  );
+  riskyWords.forEach(word => {
+    if (word.length < 2) return;
+    const escaped = word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const regex = new RegExp(`\\b(${escaped})\\b`, 'gi');
+    result = result.replace(regex, '<span class="highlight">$1</span>');
+  });
+  return result;
+}
+
+function escapeHtml(text) {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+async function analyzeMessage() {
+  const message = document.getElementById('sms-input').value.trim();
+  if (!message) {
+    showError('Please paste a message to analyze.');
+    return;
+  }
+  if (message.length < 5) {
+    showError('Message is too short to analyze.');
+    return;
+  }
+
+  setLoading(true);
+
+  let result = null;
+  try {
+    result = await analyzeWithBackend(message);
+    result.source = 'ml';
+  } catch (e) {
+    showError(e.message || 'Backend request failed. Please restart the Flask server.');
+    setLoading(false);
+    return;
+  }
+
+  setLoading(false);
+  renderResult(result, message);
+}
+
+async function analyzeWithBackend(message) {
+  const response = await fetch('/predict', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ message }),
+    signal: AbortSignal.timeout(5000)
+  });
+
+  const contentType = response.headers.get('content-type') || '';
+  const data = contentType.includes('application/json')
+    ? await response.json()
+    : { error: await response.text() };
+
+  if (!response.ok) {
+    throw new Error(data.error || `Backend request failed with status ${response.status}`);
+  }
+
+  return data;
+}
+
+function renderResult(result, originalMessage) {
+  const cls = result.label === 'PHISHING' ? 'phishing'
+            : result.label === 'SUSPICIOUS' ? 'suspicious' : 'safe';
+
+  const icons = { PHISHING: '!', SUSPICIOUS: '?', SAFE: 'OK' };
+  const subs = {
+    PHISHING: 'High confidence threat detected',
+    SUSPICIOUS: 'Proceed with caution',
+    SAFE: 'No major threats detected'
+  };
+  const actionIcons = { PHISHING: '!', SUSPICIOUS: '!', SAFE: 'OK' };
+
+  const verdictBox = document.getElementById('verdict-box');
+  verdictBox.className = `verdict ${cls}`;
+  document.getElementById('verdict-icon').textContent = icons[result.label];
+  document.getElementById('verdict-label').textContent = result.label;
+  document.getElementById('verdict-sub').textContent = subs[result.label];
+
+  const scoreFill = document.getElementById('score-fill');
+  scoreFill.className = `score-fill ${cls}`;
+  const scoreNum = document.getElementById('score-num');
+  scoreNum.className = `score-num ${cls}`;
+  scoreNum.textContent = `${result.score}/100`;
+  scoreFill.style.width = '0';
+  setTimeout(() => {
+    scoreFill.style.width = result.score + '%';
+  }, 100);
+
+  document.getElementById('sms-display').innerHTML =
+    highlightWords(originalMessage, result.risky_words);
+
+  const riskyBox = document.getElementById('risky-words-box');
+  riskyBox.innerHTML = '';
+  if (result.risky_words && result.risky_words.length > 0) {
+    result.risky_words.forEach(word => {
+      const span = document.createElement('span');
+      span.className = 'risky-word';
+      span.textContent = word;
+      riskyBox.appendChild(span);
+    });
+    document.getElementById('risky-section').style.display = 'grid';
+  } else {
+    document.getElementById('risky-section').style.display = 'none';
+  }
+
+  document.getElementById('explanation-box').textContent = result.explanation;
+
+  const actionBox = document.getElementById('action-box');
+  actionBox.className = `action-box ${cls}`;
+  document.getElementById('action-icon').textContent = actionIcons[result.label];
+  document.getElementById('action-text').textContent = result.action;
+
+  document.getElementById('result-status').textContent =
+    result.source === 'ml' ? 'ML model' : 'Rule engine';
+
+  document.getElementById('result-empty').style.display = 'none';
+  document.getElementById('result-content').style.display = 'block';
+  document.getElementById('error-msg').style.display = 'none';
+}
+
+function setLoading(loading) {
+  const btn = document.getElementById('analyze-btn');
+  const btnText = document.getElementById('btn-text');
+  const spinner = document.getElementById('btn-spinner');
+  const scanText = document.getElementById('scanning-text');
+
+  btn.disabled = loading;
+  btnText.style.display = loading ? 'none' : 'block';
+  spinner.style.display = loading ? 'block' : 'none';
+  scanText.style.display = loading ? 'block' : 'none';
+}
+
+function showError(msg) {
+  const el = document.getElementById('error-msg');
+  el.textContent = msg;
+  el.style.display = 'block';
+  setTimeout(() => { el.style.display = 'none'; }, 4000);
+}
+
+document.getElementById('install-btn').addEventListener('click', async () => {
+  if (!deferredInstallPrompt) {
+    document.getElementById('app-state').textContent = 'Use browser install option from the menu';
+    return;
+  }
+
+  deferredInstallPrompt.prompt();
+  const choice = await deferredInstallPrompt.userChoice;
+  if (choice.outcome === 'accepted') {
+    document.getElementById('app-state').textContent = 'Installing app...';
+  } else {
+    document.getElementById('app-state').textContent = 'Install dismissed';
+  }
+  deferredInstallPrompt = null;
+  document.getElementById('install-btn').hidden = true;
+});
+
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+    analyzeMessage();
+  }
+});
+</script>
+</body>
+</html>
